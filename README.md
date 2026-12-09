@@ -144,6 +144,58 @@ On networks that re-sign HTTPS (e.g. corporate proxies), Python cannot verify th
 certificate. The package uses `truststore` so Python trusts the Windows certificate store, as
 curl and browsers do.
 
+### Lightning AI
+
+For a quick hosted demo, use a Lightning AI Studio:
+
+1. Create a Studio with a GPU (the fine-tuned Whisper model is large and CPU inference is slow).
+2. Clone this repository into the Studio and open a terminal in the repository root.
+3. Install the app dependencies and launch Streamlit:
+
+   ```bash
+   pip install -e ".[app]"
+   streamlit run app/streamlit_app.py --server.address 0.0.0.0 --server.port 8501
+   ```
+
+   Alternatively, install Lightning's Streamlit plugin, select `app/streamlit_app.py`, and run it
+   there. Use the plugin's public-link control to share the app; if launching manually, expose port
+   `8501` with the Ports plugin.
+
+The app loads `KekeCode/sa-asr-whisper-lora-v6` from Hugging Face by default. To use a different
+model, set `SA_ASR_MODEL` in the Studio environment. If that model is private, add `HF_TOKEN` as a
+Studio secret with read access to the model. The first launch downloads the model and can take
+several minutes.
+
+Treat a shared app as public: anyone with its link can submit audio and use the Studio's compute.
+Corrections explicitly saved in the app are stored under `data/feedback/` on the Studio, so protect
+the Studio and its storage accordingly. For a production deployment, Lightning recommends promoting
+the app to a Job rather than relying on an interactive Studio.
+
+### Modal
+
+`modal_app.py` deploys the Streamlit app on an L4 GPU. It uses Modal Volumes for the Hugging Face
+cache and saved corrections. The app URL is public, so anyone with the link can submit audio and use
+the GPU.
+
+1. Install the deployment extra and authenticate with Modal:
+
+   ```bash
+   pip install -e ".[deploy]"
+   modal setup
+   ```
+
+2. In the Modal dashboard, create a Secret named `sa-asr-hf` with an `HF_TOKEN` that has read access
+   to the private model `KekeCode/sa-asr-whisper-lora-v6`.
+3. From the repository root, deploy:
+
+   ```bash
+   modal deploy modal_app.py
+   ```
+
+The first request downloads and loads the model. The Hugging Face cache is retained in a Modal
+Volume to reduce subsequent cold starts. Stop the deployment when it is no longer needed to avoid
+ongoing compute charges.
+
 For local work on this Windows machine, keep the virtualenv **outside OneDrive** (e.g.
 `C:\Users\<you>\.venvs\sa-asr`). A venv inside a synced folder means tens of thousands of files
 syncing.

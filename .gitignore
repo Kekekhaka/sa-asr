@@ -15,3 +15,7 @@ BUILD.txt
 
 # phone screen recordings made while debugging the app
 ScreenRecording_*
+
+# API keys (LLM endpoint etc.)
+*.env
+.env
