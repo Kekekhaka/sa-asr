@@ -23,7 +23,7 @@ import torch
 
 from sa_asr.audio import duration_seconds
 from sa_asr.config import PROJECT_ROOT, load_languages
-from sa_asr.feedback import FEEDBACK_DIR, save_correction, summary, upload_correction
+from sa_asr.feedback import save_correction, upload_correction
 from sa_asr.inference import load_audio, load_transcriber, resolve_model, transcribe_audio
 from sa_asr.routing import DSFSI_MODEL, MIN_SECONDS, load_second_model
 from sa_asr.textlid import DEFAULT_PATH as TEXT_LID_PATH, TextLID
@@ -37,6 +37,40 @@ DEFAULT_HUB_MODEL = os.environ.get("SA_ASR_MODEL", "KekeCode/sa-asr-whisper-lora
 FEEDBACK_REPO = os.environ.get("SA_ASR_FEEDBACK_REPO")
 
 st.set_page_config(page_title="South African Speech-to-Text", page_icon="🎙️", layout="centered")
+st.markdown(
+    """
+    <style>
+    [data-testid="stAppViewContainer"] {
+        background-image:
+            radial-gradient(ellipse at 88% 0%, rgba(32, 173, 145, 0.11), transparent 34rem),
+            radial-gradient(ellipse at 0% 46%, rgba(82, 105, 195, 0.06), transparent 40rem);
+    }
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 2rem;
+    }
+    [data-testid="stTabs"] [role="tablist"] {
+        gap: 0.5rem;
+    }
+    [data-testid="stTabs"] [data-testid="stTab"] {
+        border-radius: 999px;
+        padding: 0.45rem 1rem;
+    }
+    [data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"] {
+        background: rgba(32, 173, 145, 0.12);
+    }
+    h1 {
+        letter-spacing: -0.035em;
+    }
+    @media (max-width: 640px) {
+        [data-testid="stMainBlockContainer"] {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 registry = load_languages()
 
 
@@ -95,6 +129,7 @@ with st.sidebar:
 # --- main ------------------------------------------------------------------------------
 
 st.title("🎙️ South African Speech-to-Text")
+st.caption("Turn a voice note into text across eleven South African languages.")
 st.caption(
     "English · Afrikaans · isiZulu · isiXhosa · Sepedi · Sesotho · Setswana · "
     "Xitsonga · Tshivenda · siSwati · isiNdebele"
@@ -119,6 +154,11 @@ with tab_upload:
         st.audio(uploaded)
 with tab_record:
     recorded = st.audio_input("Record a voice message")
+    st.info(
+        "If the timer stays at 00:00 or the recorder shows an error, allow Microphone access in the "
+        "site controls beside your browser's address bar, reload, and try again. You can also use "
+        "Upload a file."
+    )
     if recorded:
         st.download_button("Download recording", recorded.getvalue(), mime="audio/wav",
                            file_name=f"recording-{time.strftime('%Y%m%d-%H%M%S')}.wav")
@@ -317,7 +357,4 @@ if result:
                 except Exception as e:
                     st.error(f"Saved here, but couldn't copy it to {FEEDBACK_REPO} (it will be lost on restart): {e}")
                     st.stop()
-            stats = summary()
-            st.success(f"Saved. {stats['count']} corrections so far ({stats['hours'] * 60:.0f} min of audio) "
-                       f"in {FEEDBACK_DIR.relative_to(PROJECT_ROOT)}. Run `python scripts/feedback.py report` "
-                       "to see how the model did on them.")
+            st.success("Saved. Thank you for helping improve the model.")
